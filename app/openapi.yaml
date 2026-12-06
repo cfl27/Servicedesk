@@ -1,0 +1,299 @@
+openapi: 3.0.3
+
+info:
+  title: ServiceDesk API
+  version: 1.0.0
+  description: API REST para la gestión de incidencias y comentarios.
+
+servers:
+  - url: /api
+
+paths:
+  /incidents:
+    get:
+      summary: Consultar todas las incidencias
+      responses:
+        '200':
+          description: Lista de incidencias
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Incident'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Crear una incidencia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentInput'
+      responses:
+        '201':
+          description: Incidencia creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /incidents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la incidencia
+        schema:
+          type: integer
+
+    get:
+      summary: Consultar una incidencia
+      responses:
+        '200':
+          description: Incidencia encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      summary: Modificar una incidencia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentUpdate'
+            example:
+              status: en progreso
+      responses:
+        '200':
+          description: Incidencia modificada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      summary: Eliminar una incidencia
+      responses:
+        '204':
+          description: Incidencia eliminada sin cuerpo de respuesta
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /incidents/{id}/comments:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador de la incidencia
+        schema:
+          type: integer
+
+    get:
+      summary: Consultar los comentarios de una incidencia
+      responses:
+        '200':
+          description: Lista de comentarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      summary: Añadir un comentario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: Comentario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /users:
+    post:
+      summary: Crear un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: El correo electrónico ya existe
+          content:
+            text/html:
+              schema:
+                type: string
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  responses:
+    BadRequest:
+      description: Datos incorrectos o incompletos
+      content:
+        text/html:
+          schema:
+            type: string
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        text/html:
+          schema:
+            type: string
+
+    InternalError:
+      description: Error interno del servidor
+      content:
+        text/html:
+          schema:
+            type: string
+
+  schemas:
+    IncidentInput:
+      type: object
+      required:
+        - title
+        - description
+        - priority
+        - status
+      properties:
+        title:
+          type: string
+          example: Incidencia de prueba
+        description:
+          type: string
+          example: Prueba de funcionamiento de la API REST
+        priority:
+          type: string
+          example: alta
+        status:
+          type: string
+          example: abierta
+
+    IncidentUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+          example: en progreso
+
+    Incident:
+      allOf:
+        - $ref: '#/components/schemas/IncidentInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 4
+            created_at:
+              type: string
+              example: Wed, 02 Dec 2026 18:29:26 GMT
+            updated_at:
+              type: string
+              example: Wed, 02 Dec 2026 18:30:05 GMT
+
+    CommentInput:
+      type: object
+      required:
+        - user_id
+        - comment
+      properties:
+        user_id:
+          type: integer
+          example: 1
+        comment:
+          type: string
+          example: Comentario de prueba de la API REST
+
+    Comment:
+      allOf:
+        - $ref: '#/components/schemas/CommentInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 3
+            incident_id:
+              type: integer
+              example: 4
+            created_at:
+              type: string
+              example: Wed, 02 Dec 2026 18:31:27 GMT
+
+    UserInput:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          example: Usuario de prueba
+        email:
+          type: string
+          example: prueba@example.com
+
+    User:
+      allOf:
+        - $ref: '#/components/schemas/UserInput'
+        - type: object
+          properties:
+            id:
+              type: integer

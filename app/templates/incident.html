@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        {% include 'style.css' %}
+    </style>
+    <title>Incidencia - ServiceDesk</title>
+</head>
+
+<body>
+
+    <h1>Detalle de incidencia</h1>
+
+    <p><strong>ID:</strong> <span id="incident-id"></span></p>
+    <p><strong>Título:</strong> <span id="incident-title"></span></p>
+    <p><strong>Descripción:</strong> <span id="incident-description"></span></p>
+    <p><strong>Prioridad:</strong> <span id="incident-priority"></span></p>
+    <p><strong>Estado:</strong> <span id="incident-status"></span></p>
+
+    <h2>Modificar estado</h2>
+
+    <form id="status-form">
+        <select id="status">
+            <option value="abierta">Abierta</option>
+            <option value="en progreso">En progreso</option>
+            <option value="cerrada">Cerrada</option>
+        </select>
+
+        <button type="submit">Guardar estado</button>
+    </form>
+
+    <h2>Comentarios</h2>
+
+    <div id="comments-list"></div>
+
+    <h3>Nuevo comentario</h3>
+
+    <form id="comment-form">
+        <label for="user-id">ID de usuario</label>
+        <input type="number" id="user-id" min="1" required>
+        <br>
+
+        <label for="comment">Comentario</label>
+        <input type="text" id="comment" required>
+        <br>
+
+        <button type="submit">Añadir comentario</button>
+    </form>
+
+    <p><a href="/">Volver</a></p>
+
+    <script>
+        const incidentId = {{ incident_id }};
+
+        fetch(`/api/incidents/${incidentId}`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al consultar la incidencia");
+                }
+
+                return response.json();
+            })
+            .then(incident => {
+                document.getElementById("incident-id").textContent = incident.id;
+                document.getElementById("incident-title").textContent = incident.title;
+                document.getElementById("incident-description").textContent = incident.description;
+                document.getElementById("incident-priority").textContent = incident.priority;
+                document.getElementById("incident-status").textContent = incident.status;
+                document.getElementById("status").value = incident.status;
+            })
+            .catch(error => alert(error.message));
+
+        fetch(`/api/incidents/${incidentId}/comments`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al consultar los comentarios");
+                }
+
+                return response.json();
+            })
+            .then(comments => {
+                const commentsList = document.getElementById("comments-list");
+
+                comments.forEach(comment => {
+                    const paragraph = document.createElement("p");
+
+                    paragraph.textContent =
+                        `Usuario ${comment.user_id}: ${comment.comment}`;
+
+                    commentsList.appendChild(paragraph);
+                });
+            })
+            .catch(error => alert(error.message));
+
+        document.getElementById("status-form").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const status = document.getElementById("status").value;
+
+            fetch(`/api/incidents/${incidentId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: status
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al modificar la incidencia");
+                }
+
+                return response.json();
+            })
+            .then(incident => {
+                document.getElementById("incident-status").textContent = incident.status;
+            })
+            .catch(error => alert(error.message));
+        });
+
+        document.getElementById("comment-form").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const userId = parseInt(
+                document.getElementById("user-id").value
+            );
+
+            const commentText =
+                document.getElementById("comment").value;
+
+            fetch(`/api/incidents/${incidentId}/comments`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: userId,
+                    comment: commentText
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al crear el comentario");
+                }
+
+                return response.json();
+            })
+            .then(() => {
+                location.reload();
+            })
+            .catch(error => alert(error.message));
+        });
+    </script>
+
+</body>
+</html>

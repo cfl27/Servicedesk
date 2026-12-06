@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        {% include 'style.css' %}
+    </style>
+    <title>ServiceDesk</title>
+</head>
+
+<body>
+
+    <h1>ServiceDesk</h1>
+    <h2>Incidencias</h2>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Título</th>
+                <th>Prioridad</th>
+                <th>Estado</th>
+                <th>Ver</th>
+            </tr>
+        </thead>
+
+        <tbody id="incidents-table">
+        </tbody>
+    </table>
+
+    <h2>Nueva incidencia</h2>
+
+    <form id="incident-form">
+        <label for="title">Título</label>
+        <input type="text" id="title" maxlength="120" required>
+        <br>
+
+        <label for="description">Descripción</label>
+        <input type="text" id="description" required>
+        <br>
+
+        <label for="priority">Prioridad</label>
+        <select id="priority" required>
+            <option value="baja">Baja</option>
+            <option value="media">Media</option>
+            <option value="alta">Alta</option>
+        </select>
+        <br>
+
+        <label for="status">Estado</label>
+        <select id="status" required>
+            <option value="abierta">Abierta</option>
+            <option value="en progreso">En progreso</option>
+            <option value="cerrada">Cerrada</option>
+        </select>
+        <br>
+
+        <button type="submit">Crear incidencia</button>
+    </form>
+
+    <script>
+        fetch("/api/incidents")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al consultar las incidencias");
+                }
+
+                return response.json();
+            })
+            .then(incidents => {
+                const table = document.getElementById("incidents-table");
+
+                incidents.forEach(incident => {
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        incident.id,
+                        incident.title,
+                        incident.priority,
+                        incident.status
+                    ];
+
+                    values.forEach(value => {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+
+                    const cell = document.createElement("td");
+                    const link = document.createElement("a");
+
+                    link.href = `/incidents/${incident.id}`;
+                    link.textContent = "Ver";
+
+                    cell.appendChild(link);
+                    row.appendChild(cell);
+                    table.appendChild(row);
+                });
+            })
+            .catch(error => alert(error.message));
+
+        document.getElementById("incident-form").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const incident = {
+                title: document.getElementById("title").value,
+                description: document.getElementById("description").value,
+                priority: document.getElementById("priority").value,
+                status: document.getElementById("status").value
+            };
+
+            fetch("/api/incidents", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(incident)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Error al crear la incidencia");
+                }
+
+                return response.json();
+            })
+            .then(() => {
+                location.reload();
+            })
+            .catch(error => alert(error.message));
+        });
+    </script>
+
+</body>
+</html>
